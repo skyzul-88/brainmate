@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { Search, SlidersHorizontal, Plus, LayoutGrid, List, X, Trash2 } from 'lucide-react';
+import { Search, SlidersHorizontal, Plus, LayoutGrid, List, X } from 'lucide-react';
 import { useApp } from '@/app/context/AppContext';
 import { db, type Lead, logActivity } from '@/lib/db';
 import LeadCard from '@/app/components/LeadCard';
@@ -18,10 +18,28 @@ export default function LeadsPage() {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus]     = useState('');
   const [sortMode, setSortMode]     = useState<SortMode>('newest');
-  const [viewMode, setViewMode]     = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode]     = useState<'list' | 'grid' | 'kanban'>('list');
+  const [filterPreset, setFilterPreset] = useState<'all' | 'today' | 'overdue' | 'highvalue'>('all');
   const [showModal, setShowModal]   = useState(false);
   const [editLead, setEditLead]     = useState<Lead | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+
+  const handleStatusDrop = async (leadId: number, newStatus: string) => {
+    const lead = leads.find(l => l.id === leadId);
+    if (!lead || lead.status === newStatus) return;
+    
+    vibrate(10);
+    const now = new Date().toISOString();
+    await db.leads.update(leadId, { status: newStatus, updatedAt: now });
+    await logActivity('status_changed', `${lead.name}: ${lead.status} → ${newStatus}`, leadId);
+    
+    const wonStatuses = ['Won','Booked','Deal Closed','Policy Issued','Admission Confirmed','Event Done','Confirmed'];
+    if (wonStatuses.includes(newStatus)) {
+      showConfetti();
+    }
+    showToast(`Status updated to ${newStatus}`, 'success');
+    await loadLeads();
+  };
 
   const loadLeads = useCallback(async () => {
     const all = await db.leads.orderBy('createdAt').reverse().toArray();
@@ -44,6 +62,17 @@ export default function LeadsPage() {
     }
     if (filterCategory) result = result.filter(l => l.category === filterCategory);
     if (filterStatus)   result = result.filter(l => l.status === filterStatus);
+    
+    if (filterPreset === 'today') {
+      const today = new Date().toISOString().split('T')[0];
+      result = result.filter(l => l.followUpDate === today);
+    } else if (filterPreset === 'overdue') {
+      const today = new Date().toISOString().split('T')[0];
+      result = result.filter(l => l.followUpDate && l.followUpDate < today);
+    } else if (filterPreset === 'highvalue') {
+      result = result.filter(l => (l.estimatedValue || 0) >= 100000);
+    }
+
     switch (sortMode) {
       case 'oldest':   result.reverse(); break;
       case 'value':    result.sort((a, b) => (b.estimatedValue || 0) - (a.estimatedValue || 0)); break;
@@ -54,7 +83,7 @@ export default function LeadsPage() {
       }); break;
     }
     return result;
-  }, [leads, search, filterCategory, filterStatus, sortMode]);
+  }, [leads, search, filterCategory, filterStatus, sortMode, filterPreset]);
 
   const handleSaveLead = async (leadData: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>, addAnother?: boolean) => {
     const now = new Date().toISOString();
@@ -89,8 +118,8 @@ export default function LeadsPage() {
     await loadLeads();
   };
 
-  const clearFilters = () => { setFilterCategory(''); setFilterStatus(''); setSearch(''); };
-  const activeFilters = [filterCategory, filterStatus, search].filter(Boolean).length;
+  const clearFilters = () => { setFilterCategory(''); setFilterStatus(''); setSearch(''); setFilterPreset('all'); };
+  const activeFilters = [filterCategory, filterStatus, search].filter(Boolean).length + (filterPreset !== 'all' ? 1 : 0);
 
   return (
     <div className="min-h-screen">
@@ -105,13 +134,30 @@ export default function LeadsPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setViewMode(v => v === 'list' ? 'grid' : 'list')}
-                className="w-9 h-9 rounded-xl border border-border flex items-center justify-center text-muted hover:text-slate-600 hover:bg-slate-50 transition"
-                title="Toggle view"
-              >
-                {viewMode === 'list' ? <LayoutGrid size={16} /> : <List size={16} />}
-              </button>
+              <div className="flex border border-border rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900/40 p-0.5">
+                {[
+                  { mode: 'list' as const, label: 'List', icon: List },
+                  { mode: 'grid' as const, label: 'Grid', icon: LayoutGrid },
+                  { mode: 'kanban' as const, label: 'Kanban', icon: SlidersHorizontal }
+                ].map(item => {
+                  const Icon = item.icon;
+                  const active = viewMode === item.mode;
+                  return (
+                    <button
+                      key={item.mode}
+                      onClick={() => setViewMode(item.mode)}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                        active
+                          ? 'bg-white dark:bg-slate-800 text-primary shadow-sm'
+                          : 'text-muted hover:text-slate-600 dark:hover:text-slate-300'
+                      }`}
+                      title={`${item.label} view`}
+                    >
+                      <Icon size={14} />
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 onClick={() => { setEditLead(null); setShowModal(true); }}
                 className="flex items-center gap-1.5 h-9 px-4 bg-primary hover:bg-primary-dark text-white font-semibold text-sm rounded-xl shadow-sm shadow-primary/20 active:scale-95 transition"
@@ -145,7 +191,7 @@ export default function LeadsPage() {
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={`flex-shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border transition ${
-                activeFilters > 0 ? 'bg-primary text-white border-primary' : 'bg-slate-50 text-slate-600 border-border hover:border-slate-300'
+                activeFilters > 0 ? 'bg-primary text-white border-primary' : 'bg-slate-50 text-slate-600 border-border hover:border-slate-300 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800'
               }`}
             >
               <SlidersHorizontal size={12} />
@@ -156,6 +202,25 @@ export default function LeadsPage() {
                 <X size={12} /> Clear
               </button>
             )}
+            
+            {/* Quick Presets */}
+            {[
+              { key: 'today' as const, label: '📅 Due Today' },
+              { key: 'overdue' as const, label: '⚠️ Overdue' },
+              { key: 'highvalue' as const, label: '💰 High Value' },
+            ].map(p => (
+              <button
+                key={p.key}
+                onClick={() => setFilterPreset(filterPreset === p.key ? 'all' : p.key)}
+                className={`flex-shrink-0 h-8 px-3 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${
+                  filterPreset === p.key
+                    ? 'bg-amber-500 text-white border-amber-500'
+                    : 'bg-slate-50 text-slate-600 border-border hover:border-slate-300 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
             {template.statuses.map(s => (
               <button
                 key={s.label}
@@ -205,15 +270,15 @@ export default function LeadsPage() {
           </div>
         ) : filteredLeads.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
+            <div className="w-16 h-16 bg-slate-100 dark:bg-slate-900/40 rounded-2xl flex items-center justify-center mb-4">
               <Search size={24} className="text-slate-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-700">No leads found</h3>
+            <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-200">No leads found</h3>
             <p className="text-muted text-sm mt-1 mb-6 max-w-xs">
               {activeFilters > 0 ? 'Try adjusting your search or filters.' : 'Add your first lead to get started.'}
             </p>
             {activeFilters > 0 ? (
-              <button onClick={clearFilters} className="h-10 px-5 border border-border rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition active:scale-95">
+              <button onClick={clearFilters} className="h-10 px-5 border border-border rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition active:scale-95 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/60">
                 Clear Filters
               </button>
             ) : (
@@ -224,6 +289,63 @@ export default function LeadsPage() {
                 <Plus size={16} /> Add First Lead
               </button>
             )}
+          </div>
+        ) : viewMode === 'kanban' ? (
+          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar min-h-[60vh] items-start">
+            {template.statuses.map(column => {
+              const columnLeads = filteredLeads.filter(l => l.status === column.label);
+              return (
+                <div
+                  key={column.label}
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={e => {
+                    const leadId = e.dataTransfer.getData('leadId');
+                    if (leadId) {
+                      handleStatusDrop(Number(leadId), column.label);
+                    }
+                  }}
+                  className="w-72 flex-shrink-0 bg-slate-50/50 dark:bg-slate-900/20 border border-border/70 dark:border-slate-800/80 rounded-2xl flex flex-col max-h-[75vh]"
+                >
+                  {/* Column Header */}
+                  <div className="p-3 border-b border-border/60 dark:border-slate-800/60 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: column.bgColor }} />
+                      <h4 className="font-semibold text-slate-800 dark:text-slate-200 text-sm truncate max-w-[150px]">{column.label}</h4>
+                    </div>
+                    <span className="text-xs font-bold text-muted bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                      {columnLeads.length}
+                    </span>
+                  </div>
+                  
+                  {/* Scrollable Column Body */}
+                  <div className="p-2.5 flex flex-col gap-2 overflow-y-auto no-scrollbar flex-1 min-h-[150px]">
+                    {columnLeads.length === 0 ? (
+                      <div className="border-2 border-dashed border-slate-200/60 dark:border-slate-800/40 rounded-xl py-8 text-center text-xs text-muted flex items-center justify-center">
+                        Drag lead here
+                      </div>
+                    ) : (
+                      columnLeads.map(lead => (
+                        <div
+                          key={lead.id}
+                          draggable
+                          onDragStart={e => {
+                            e.dataTransfer.setData('leadId', String(lead.id));
+                            e.dataTransfer.effectAllowed = 'move';
+                          }}
+                        >
+                          <LeadCard
+                            lead={lead}
+                            statuses={template.statuses}
+                            onDelete={handleDelete}
+                            compact={true}
+                          />
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className={viewMode === 'grid'

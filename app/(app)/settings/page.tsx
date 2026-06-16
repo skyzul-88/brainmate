@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { Building2, Users, Database, ChevronRight, Save, Plus, Trash2, Upload, Download, RefreshCw, LogOut, Info } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Building2, Users, Database, ChevronRight, Save, Plus, Trash2, Upload, Download, RefreshCw, Sun, Moon } from 'lucide-react';
 import { useApp } from '@/app/context/AppContext';
 import { db, getSetting, setSetting, type Lead, type TeamMember, logActivity } from '@/lib/db';
 import { exportToCSV, vibrate } from '@/lib/utils';
-import { getTemplate, industryTemplates } from '@/lib/industryTemplates';
+import { industryTemplates } from '@/lib/industryTemplates';
 
 type Section = 'main' | 'business' | 'team' | 'data';
 
 export default function SettingsPage() {
-  const { template, industryId, setIndustryId, businessName, setBusinessName, showToast } = useApp();
+  const { template, industryId, setIndustryId, businessName, setBusinessName, showToast, theme, toggleTheme } = useApp();
   const [section, setSection] = useState<Section>('main');
   const [bizName, setBizName] = useState(businessName);
   const [bizPhone, setBizPhone] = useState('');
@@ -19,9 +19,11 @@ export default function SettingsPage() {
   const [newMember, setNewMember] = useState({ name: '', phone: '', role: '' });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const [prevBusinessName, setPrevBusinessName] = useState(businessName);
+  if (businessName !== prevBusinessName) {
+    setPrevBusinessName(businessName);
     setBizName(businessName);
-  }, [businessName]);
+  }
 
   useEffect(() => {
     Promise.all([getSetting('bizPhone'), getSetting('bizEmail')]).then(([ph, em]) => {
@@ -300,23 +302,49 @@ export default function SettingsPage() {
         </div>
 
         {/* Menu */}
-        <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden dark:border-slate-800">
           {MENU_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             return (
               <button key={item.section} onClick={() => setSection(item.section)}
-                className={`w-full flex items-center gap-4 px-4 py-4 hover:bg-bg active:bg-bg transition text-left ${idx > 0 ? 'border-t border-border' : ''}`}>
+                className={`w-full flex items-center gap-4 px-4 py-4 hover:bg-bg active:bg-bg dark:hover:bg-slate-900/40 dark:active:bg-slate-900/40 transition text-left ${idx > 0 ? 'border-t border-border dark:border-slate-800' : ''}`}>
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${item.color}`}>
                   <Icon size={18} />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold text-slate-800 text-sm">{item.title}</p>
+                  <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{item.title}</p>
                   <p className="text-xs text-muted mt-0.5">{item.desc}</p>
                 </div>
                 <ChevronRight size={16} className="text-muted" />
               </button>
             );
           })}
+        </div>
+
+        {/* Theme Mode Option */}
+        <div className="bg-surface rounded-2xl border border-border shadow-sm p-4 lg:p-5 dark:border-slate-800">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Theme Mode</h2>
+              <p className="text-xs text-muted mt-0.5">Toggle light/dark display preference</p>
+            </div>
+            <button
+              onClick={toggleTheme}
+              className="flex items-center gap-1.5 h-9 px-4 rounded-xl border border-border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon size={13} className="text-indigo-600 animate-pulse" />
+                  <span>Dark Mode</span>
+                </>
+              ) : (
+                <>
+                  <Sun size={13} className="text-amber-500" />
+                  <span>Light Mode</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Status workflow */}

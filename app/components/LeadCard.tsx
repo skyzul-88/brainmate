@@ -89,11 +89,11 @@ export default function LeadCard({ lead, statuses, onDelete, compact }: LeadCard
 
         {/* Action bar */}
         {!compact && (
-          <div className="flex items-center border-t border-slate-50 divide-x divide-slate-50">
+          <div className="flex items-center border-t border-border/60 divide-x divide-border/60">
             <a
               href={generateCallUrl(lead.phone)}
               onClick={(e) => { stop(e); vibrate(10); }}
-              className="flex-1 flex items-center justify-center gap-1.5 h-10 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 transition"
+              className="flex-1 flex items-center justify-center gap-1.5 h-10 text-xs font-semibold text-emerald-600 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition"
             >
               <Phone size={13} />
               Call
@@ -103,7 +103,7 @@ export default function LeadCard({ lead, statuses, onDelete, compact }: LeadCard
               target="_blank"
               rel="noreferrer"
               onClick={(e) => { stop(e); vibrate(10); }}
-              className="flex-1 flex items-center justify-center gap-1.5 h-10 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 transition"
+              className="flex-1 flex items-center justify-center gap-1.5 h-10 text-xs font-semibold text-emerald-600 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition"
             >
               <MessageCircle size={13} />
               WhatsApp
@@ -111,7 +111,7 @@ export default function LeadCard({ lead, statuses, onDelete, compact }: LeadCard
             {onDelete && (
               <button
                 onClick={(e) => { stop(e); vibrate([10,50,10]); if (lead.id) onDelete(lead.id); }}
-                className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
+                className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition"
               >
                 <Trash2 size={14} />
               </button>

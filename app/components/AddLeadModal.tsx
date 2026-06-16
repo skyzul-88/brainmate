@@ -26,24 +26,26 @@ export default function AddLeadModal({ isOpen, onClose, onSave, template, editLe
 
   useEffect(() => {
     if (!isOpen) return;
-    if (editLead) {
-      setForm({
-        name: editLead.name,
-        phone: editLead.phone,
-        email: editLead.email || '',
-        category: editLead.category,
-        status: editLead.status,
-        followUpDate: editLead.followUpDate || '',
-        notes: editLead.notes || '',
-        source: editLead.source || '',
-        estimatedValue: editLead.estimatedValue || 0,
-        assignedTo: editLead.assignedTo || '',
-        customFields: editLead.customFields || {},
-      });
-    } else {
-      setForm({ ...EMPTY, category: template.categories[0] || '', status: template.statuses[0]?.label || '', customFields: {} });
-    }
-    setErrors({});
+    setTimeout(() => {
+      if (editLead) {
+        setForm({
+          name: editLead.name,
+          phone: editLead.phone,
+          email: editLead.email || '',
+          category: editLead.category,
+          status: editLead.status,
+          followUpDate: editLead.followUpDate || '',
+          notes: editLead.notes || '',
+          source: editLead.source || '',
+          estimatedValue: editLead.estimatedValue || 0,
+          assignedTo: editLead.assignedTo || '',
+          customFields: editLead.customFields || {},
+        });
+      } else {
+        setForm({ ...EMPTY, category: template.categories[0] || '', status: template.statuses[0]?.label || '', customFields: {} });
+      }
+      setErrors({});
+    }, 0);
   }, [editLead, template, isOpen]);
 
   const set = (key: keyof typeof form, value: unknown) => {

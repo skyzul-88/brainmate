@@ -15,15 +15,92 @@ const ACTIVITY_ICONS: Record<string, React.ElementType> = {
 };
 
 export default function DashboardPage() {
-  const { user, template, businessName, showToast, showConfetti } = useApp();
+  const { user, template, businessName, showToast } = useApp();
   const [stats, setStats]         = useState<Stats>({ newToday: 0, followUpsdue: 0, convertedMonth: 0, pipelineValue: 0 });
   const [activities, setActivities] = useState<Activity[]>([]);
   const [recentLeads, setRecentLeads] = useState<Lead[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading]     = useState(true);
+  const [quickInput, setQuickInput] = useState('');
 
   const todayStr  = new Date().toISOString().split('T')[0];
-  const monthStart = new Date(); monthStart.setDate(1);
+
+  const handleQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = quickInput.trim();
+    if (!val) return;
+
+    const words = val.split(/\s+/);
+    let name = '';
+    let phone = '';
+    let categoryOrNotes = '';
+
+    let phoneIndex = -1;
+    for (let i = 0; i < words.length; i++) {
+      const cleaned = words[i].replace(/[^\d+]/g, '');
+      if (cleaned.length >= 8 && (cleaned.startsWith('+') || /^\d+$/.test(cleaned))) {
+        phone = words[i];
+        phoneIndex = i;
+        break;
+      }
+    }
+
+    if (phoneIndex !== -1) {
+      name = words.slice(0, phoneIndex).join(' ');
+      categoryOrNotes = words.slice(phoneIndex + 1).join(' ');
+    } else {
+      name = words.slice(0, 2).join(' ');
+      categoryOrNotes = words.slice(2).join(' ');
+      phone = '';
+    }
+
+    name = name.trim();
+    categoryOrNotes = categoryOrNotes.trim();
+
+    if (!name) {
+      showToast('Please enter at least a name', 'error');
+      return;
+    }
+    if (!phone) {
+      showToast('Please enter a phone number', 'error');
+      return;
+    }
+
+    let category = template.categories[0] || 'Other';
+    let notes = '';
+    
+    const matchedCategory = template.categories.find(
+      c => c.toLowerCase() === categoryOrNotes.toLowerCase() || categoryOrNotes.toLowerCase().includes(c.toLowerCase())
+    );
+
+    if (matchedCategory) {
+      category = matchedCategory;
+    } else {
+      notes = categoryOrNotes;
+    }
+
+    const now = new Date().toISOString();
+    const leadData: Omit<Lead, 'id'> = {
+      name,
+      phone,
+      category,
+      status: template.statuses[0]?.label || 'New Inquiry',
+      notes: notes || `Quick added from dashboard.`,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    try {
+      const id = await db.leads.add(leadData);
+      await logActivity('added', `Quick Added: ${name} – ${category}`, Number(id));
+      showToast(`Quick added: ${name}`, 'success');
+      setQuickInput('');
+      await loadData();
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to quick add lead', 'error');
+    }
+  };
 
   const loadData = useCallback(async () => {
     const [allLeads, allActivities] = await Promise.all([
@@ -31,6 +108,7 @@ export default function DashboardPage() {
       db.activities.orderBy('createdAt').reverse().limit(20).toArray(),
     ]);
 
+    const monthStart = new Date(); monthStart.setDate(1);
     const wonStatuses = template.statuses
       .filter(s => ['Won','Booked','Deal Closed','Policy Issued','Admission Confirmed','Event Done','Confirmed'].includes(s.label))
       .map(s => s.label);
@@ -46,7 +124,11 @@ export default function DashboardPage() {
     setLoading(false);
   }, [template, todayStr]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    setTimeout(() => {
+      loadData();
+    }, 0);
+  }, [loadData]);
 
   const handleSaveLead = async (leadData: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>, addAnother?: boolean) => {
     const now = new Date().toISOString();
@@ -101,16 +183,43 @@ export default function DashboardPage() {
             : STAT_CARDS.map(card => {
                 const Icon = card.icon;
                 return (
-                  <div key={card.label} className="bg-surface rounded-2xl p-4 lg:p-5 border border-border/70 shadow-lg shadow-indigo-900/5 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+                  <div key={card.label} className="bg-surface rounded-2xl p-4 lg:p-5 border border-border/70 shadow-lg shadow-indigo-900/5 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 dark:border-slate-800">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${card.color}`}>
                       <Icon size={18} />
                     </div>
-                    <div className="text-2xl lg:text-3xl font-bold text-slate-800 tabular-nums">{card.value}</div>
+                    <div className="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{card.value}</div>
                     <div className="text-xs text-muted mt-1 font-medium">{card.label}</div>
                   </div>
                 );
               })}
         </div>
+
+        {/* Quick Add Lead Bar */}
+        {!loading && (
+          <div className="bg-surface rounded-2xl p-4 border border-border shadow-sm mb-5 dark:border-slate-800 animate-fade-in">
+            <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-primary font-bold text-sm select-none">⚡ Quick Add:</span>
+                <input
+                  type="text"
+                  value={quickInput}
+                  onChange={e => setQuickInput(e.target.value)}
+                  placeholder="e.g. Salim +919876543210 Umrah Package (or notes...)"
+                  className="w-full h-11 pl-28 pr-4 rounded-xl border border-border bg-slate-50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-11 px-5 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 active:scale-95 transition flex-shrink-0"
+              >
+                <Plus size={16} /> Add Lead
+              </button>
+            </form>
+            <p className="text-[10px] text-muted mt-1.5 pl-1.5">
+              Enter <span className="font-semibold text-slate-600 dark:text-slate-300">Name</span>, followed by <span className="font-semibold text-slate-600 dark:text-slate-300">Phone Number</span>, and optionally a <span className="font-semibold text-slate-600 dark:text-slate-300">Category</span> or note.
+            </p>
+          </div>
+        )}
 
         {/* Two-column layout on desktop */}
         <div className="lg:grid lg:grid-cols-5 lg:gap-6 space-y-4 lg:space-y-0">
@@ -123,7 +232,7 @@ export default function DashboardPage() {
               <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
                 <div className="bg-gradient-to-r from-primary/5 to-violet-500/5 px-5 py-4 border-b border-border">
                   <h2 className="font-bold text-slate-800 text-base">Get started in 3 steps</h2>
-                  <p className="text-xs text-muted mt-0.5">BrainMate is ready — here's how to make the most of it</p>
+                  <p className="text-xs text-muted mt-0.5">BrainMate is ready — here&apos;s how to make the most of it</p>
                 </div>
                 <div className="divide-y divide-border">
                   {[

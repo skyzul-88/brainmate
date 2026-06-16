@@ -25,7 +25,11 @@ export default function AnalyticsPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    setTimeout(() => {
+      loadData();
+    }, 0);
+  }, [loadData]);
 
   if (loading) {
     return (

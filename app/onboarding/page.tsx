@@ -49,7 +49,7 @@ export default function OnboardingPage() {
             <Brain size={40} className="text-primary" />
           </div>
           <h1 className="text-4xl font-bold text-white tracking-tight mb-2">BrainMate</h1>
-          <p className="text-indigo-200 text-lg mb-8">Your Business's Digital Brain</p>
+          <p className="text-indigo-200 text-lg mb-8">Your Business&apos;s Digital Brain</p>
           <div className="space-y-3 text-left">
             {['Industry-specific lead tracking','Smart follow-up reminders','Sales analytics & insights','Works offline, stores locally'].map(f => (
               <div key={f} className="flex items-center gap-3 text-white/90">
@@ -84,8 +84,8 @@ export default function OnboardingPage() {
         <div className="flex-1 px-5 lg:px-10 xl:px-16 py-6">
           {step === 'industry' && (
             <div className="animate-fade-in max-w-2xl">
-              <h2 className="text-2xl font-bold text-slate-800 mb-1">What's your business?</h2>
-              <p className="text-muted text-sm mb-6">We'll set up BrainMate perfectly for you.</p>
+              <h2 className="text-2xl font-bold text-slate-800 mb-1">What&apos;s your business?</h2>
+              <p className="text-muted text-sm mb-6">We&apos;ll set up BrainMate perfectly for you.</p>
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 {templateList.map(template => (
                   <button key={template.id} onClick={() => handleSelectIndustry(template.id)}
@@ -112,7 +112,7 @@ export default function OnboardingPage() {
               <div className="text-center mb-8">
                 <div className="text-5xl mb-3">{getTemplate(selected).icon}</div>
                 <h2 className="text-2xl font-bold text-slate-800">{getTemplate(selected).name}</h2>
-                <p className="text-muted text-sm mt-1">What's your business called?</p>
+                <p className="text-muted text-sm mt-1">What&apos;s your business called?</p>
               </div>
 
               <div className="bg-surface rounded-2xl p-5 shadow-sm border border-border">
@@ -129,7 +129,7 @@ export default function OnboardingPage() {
               <div className="mt-4 flex items-start gap-3 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
                 <CheckCircle2 size={16} className="text-primary flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-slate-700">
-                  <span className="font-semibold">You're all set!</span> Your dashboard is ready — start adding leads right away.
+                  <span className="font-semibold">You&apos;re all set!</span> Your dashboard is ready — start adding leads right away.
                 </p>
               </div>
 

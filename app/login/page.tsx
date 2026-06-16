@@ -69,7 +69,7 @@ export default function LoginPage() {
             <Brain size={40} className="text-primary" />
           </div>
           <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">BrainMate</h1>
-          <p className="text-indigo-200 text-lg mb-8">Your Business's Digital Brain</p>
+          <p className="text-indigo-200 text-lg mb-8">Your Business&apos;s Digital Brain</p>
           <div className="grid grid-cols-2 gap-3">
             {FEATURES.map(f => {
               const Icon = f.icon;
@@ -95,7 +95,7 @@ export default function LoginPage() {
               <Brain size={30} className="text-primary" />
             </div>
             <h1 className="text-white font-bold text-2xl tracking-tight">BrainMate</h1>
-            <p className="text-white/75 text-sm mt-1">Your Business's Digital Brain</p>
+            <p className="text-white/75 text-sm mt-1">Your Business&apos;s Digital Brain</p>
           </div>
         </div>
 
@@ -146,7 +146,7 @@ export default function LoginPage() {
             </button>
 
             <p className="text-center text-xs text-muted mt-4">
-              By continuing you agree to BrainMate's{' '}
+              By continuing you agree to BrainMate&apos;s{' '}
               <span className="text-primary font-medium cursor-pointer hover:underline">Terms of Service</span>
             </p>
           </div>

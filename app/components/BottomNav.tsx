@@ -17,7 +17,7 @@ export default function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-border pb-safe">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-glass border-t border-glass shadow-glass pb-safe">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-1">
         {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
           const active = pathname === href || pathname.startsWith(href + '/');

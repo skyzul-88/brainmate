@@ -24,7 +24,11 @@ export default function FollowUpsPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { loadLeads(); }, [loadLeads]);
+  useEffect(() => {
+    setTimeout(() => {
+      loadLeads();
+    }, 0);
+  }, [loadLeads]);
 
   const todayLeads    = leads.filter(l => l.followUpDate === todayStr);
   const overdueLeads  = leads.filter(l => l.followUpDate! < todayStr);

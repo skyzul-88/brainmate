@@ -140,7 +140,7 @@ export default function ProfilePage() {
             </div>
             <div>
               <p className="font-bold text-slate-800">BrainMate</p>
-              <p className="text-xs text-muted">Version 1.0.0 · Your Business's Digital Brain</p>
+              <p className="text-xs text-muted">Version 1.0.0 · Your Business&apos;s Digital Brain</p>
             </div>
           </div>
           <p className="text-xs text-muted leading-relaxed">

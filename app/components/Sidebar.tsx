@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Calendar, BarChart2,
-  Settings, Brain, LogOut, ChevronRight,
+  Settings, Brain, LogOut, ChevronRight, Sun, Moon,
 } from 'lucide-react';
 import { useApp } from '@/app/context/AppContext';
 import { useRouter } from 'next/navigation';
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const pathname   = usePathname();
   const router     = useRouter();
-  const { user, setUser, businessName, template } = useApp();
+  const { user, setUser, businessName, template, theme, toggleTheme } = useApp();
 
   const handleLogout = () => {
     setUser(null);
@@ -79,6 +79,24 @@ export default function Sidebar() {
             <p className="text-xs font-semibold text-amber-700 text-center">Demo Mode</p>
           </div>
         )}
+        <div className="flex items-center gap-2 mb-3">
+          <button
+            onClick={toggleTheme}
+            className="flex-1 flex items-center justify-center gap-2 h-9 rounded-xl border border-border bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/40 dark:hover:bg-slate-700/60 text-slate-600 dark:text-slate-300 transition text-xs font-semibold"
+          >
+            {theme === 'light' ? (
+              <>
+                <Moon size={13} className="text-indigo-600" />
+                <span>Dark Mode</span>
+              </>
+            ) : (
+              <>
+                <Sun size={13} className="text-amber-500" />
+                <span>Light Mode</span>
+              </>
+            )}
+          </button>
+        </div>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
             {user?.name?.[0]?.toUpperCase() || '?'}

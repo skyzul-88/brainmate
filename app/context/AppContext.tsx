@@ -30,6 +30,8 @@ interface AppContextValue {
   removeToast: (id: string) => void;
   showConfetti: () => void;
   isLoading: boolean;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -40,13 +42,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [businessName, setBusinessNameState] = useState('My Business');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   const template = getTemplate(industryId);
 
   useEffect(() => {
     const raw = localStorage.getItem('brainmate_auth');
     if (raw) {
-      try { setUserState(JSON.parse(raw)); } catch { /* ignore */ }
+      try {
+        const parsed = JSON.parse(raw);
+        setTimeout(() => setUserState(parsed), 0);
+      } catch { /* ignore */ }
     }
 
     getSetting('industry').then(id => {
@@ -56,7 +62,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (name) setBusinessNameState(name);
     });
 
-    setIsLoading(false);
+    const savedTheme = localStorage.getItem('brainmate_theme') as 'light' | 'dark' | null;
+    if (savedTheme) {
+      setTimeout(() => setTheme(savedTheme), 0);
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      setTimeout(() => setTheme('dark'), 0);
+      document.documentElement.classList.add('dark');
+    }
+
+    setTimeout(() => setIsLoading(false), 0);
   }, []);
 
   const setUser = useCallback((u: AuthUser | null) => {
@@ -74,6 +93,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setBusinessName = useCallback((name: string) => {
     setBusinessNameState(name);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      localStorage.setItem('brainmate_theme', next);
+      if (next === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      return next;
+    });
   }, []);
 
   const showToast = useCallback((message: string, type: Toast['type'] = 'success') => {
@@ -111,6 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toasts, showToast, removeToast,
       showConfetti,
       isLoading,
+      theme, toggleTheme,
     }}>
       {children}
     </AppContext.Provider>
